@@ -51,7 +51,10 @@ def profile(username):
     counts = db.execute("SELECT (SELECT COUNT(*) FROM follows WHERE followee_id = :i) AS followers, "
                         "(SELECT COUNT(*) FROM follows WHERE follower_id = :i) AS following", {"i": u["id"]}).fetchone()
     following = bool(g.user and db.execute("SELECT 1 FROM follows WHERE follower_id=? AND followee_id=?", (g.user["id"], u["id"])).fetchone())
-    return render_template("profile.html", u=u, posts=posts, next_before=nxt, counts=counts, following=following)
+    season = active_season(db)
+    record = overall_record(db, u["managed_club_id"], season["id"]) if season and u["managed_club_id"] else None
+    moves = db.execute(TRANSFER_SELECT + " WHERE t.transfer_status='official' AND t.source!='simulated' AND (t.from_club_id=? OR t.to_club_id=?) ORDER BY t.transfer_date DESC LIMIT 10", (u["managed_club_id"], u["managed_club_id"])).fetchall() if u["managed_club_id"] else []
+    return render_template("profile.html", u=u, posts=posts, next_before=nxt, counts=counts, following=following, record=record, manager_season=season, moves=moves)
 
 
 @bp.route("/clubs")
@@ -109,8 +112,19 @@ def fixtures():
 
 @bp.route("/transfers")
 def transfers():
-    rows = get_db().execute(TRANSFER_SELECT + " WHERE t.source != 'simulated' ORDER BY t.transfer_date DESC, t.id DESC LIMIT 200").fetchall()
-    return render_template("transfers.html", transfers=rows)
+    db = get_db()
+    club_id = request.args.get("club", type=int)
+    status = request.args.get("status", "")
+    sql = TRANSFER_SELECT + " WHERE t.source != 'simulated'"
+    args = []
+    if club_id:
+        sql += " AND (t.from_club_id=? OR t.to_club_id=?)"
+        args.extend([club_id, club_id])
+    if status in ("rumor", "talks", "agreed", "official", "failed"):
+        sql += " AND t.transfer_status=?"
+        args.append(status)
+    rows = db.execute(sql + " ORDER BY t.transfer_date DESC, t.id DESC LIMIT 200", args).fetchall()
+    return render_template("transfers.html", transfers=rows, clubs=db.execute("SELECT * FROM clubs ORDER BY name").fetchall(), club_id=club_id, status=status)
 
 
 @bp.route("/media/<path:name>")

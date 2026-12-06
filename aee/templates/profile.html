@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% from 'macros.html' import post_card, csrf, avatar, username with context %}
+{% extends 'base.html' %}{% from 'macros.html' import post_card, csrf, avatar, username, transfer_card with context %}
 {% block title %}{{ u.username }}{% endblock %}
 {% block content %}
 <section class="panel profile-head">
@@ -12,6 +12,9 @@
   <form method="post" action="{{ url_for('social.follow', username=u.username) }}">{{ csrf() }}<button class="btn {{ 'ghost' if following }}">{{ 'Following' if following else 'Follow' }}</button></form>
   {% elif current_user %}<a class="btn ghost" href="{{ url_for('social.settings') }}">Edit profile</a>{% endif %}
 </section>
+{% if u.role == 'official' and current_user and current_user.role == 'admin' %}<a class="btn" href="{{ url_for('admin.publish') }}">AEESports Studio</a>{% endif %}
+{% if record %}<section class="panel"><h2>Menajer profili</h2><p class="muted">{{ manager_season.name }} · Kulübün sezon istatistikleri</p><div class="grid2">{% for k,l in [('played','Maç'),('won','Galibiyet'),('drawn','Beraberlik'),('lost','Mağlubiyet'),('gf','Atılan gol'),('ga','Yenilen gol')] %}<div><strong>{{ record[k] }}</strong> {{ l }}</div>{% endfor %}<div>Galibiyet oranı: {{ (100 * record.won / record.played)|round(1) if record.played else 0 }}%</div></div></section>{% endif %}
+{% if moves %}<section class="panel"><h3>Resmî kulüp transferleri</h3>{% for t in moves %}{{ transfer_card(t) }}{% endfor %}</section>{% endif %}
 {% for p in posts %}{{ post_card(p) }}{% else %}<div class="panel muted">No posts yet.</div>{% endfor %}
 {% if next_before %}<a class="btn ghost more" href="{{ url_for('public.profile', username=u.username, before=next_before) }}">Load more</a>{% endif %}
 {% endblock %}

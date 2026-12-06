@@ -8,6 +8,6 @@
 <form method="post" action="{{ url_for('social.comment', post_id=post.id) }}" class="form inline">{{ csrf() }}
   <input name="body" maxlength="300" required placeholder="Write a comment…"><button class="btn">Reply</button></form>
 {% else %}<p class="muted"><a href="{{ url_for('auth.login') }}">Log in</a> to comment.</p>{% endif %}
-{% for c in comments %}<div class="comment">{{ avatar(c.username, c.avatar, 'sm') }}<div><a href="{{ url_for('public.profile', username=c.username) }}">{{ username(c.username, c.role) }}</a> <span class="muted">{{ c.created_at|dt }}</span><p>{{ c.body }}</p></div></div>{% endfor %}
+{% for c in comments %}<div class="comment">{{ avatar(c.username, c.avatar, 'sm') }}<div><a href="{{ url_for('public.profile', username=c.username) }}">{{ username(c.username, c.role) }}</a> <span class="muted">{{ c.created_at|dt }}</span><p>{{ c.body }}</p>{% if current_user and (current_user.role == 'admin' or current_user.id == c.author_id) %}<form method="post" action="{{ url_for('social.delete_comment', comment_id=c.id) }}" data-confirm="Yorum silinsin mi?">{{ csrf() }}<button class="btn small danger">Sil</button></form>{% endif %}</div></div>{% endfor %}
 </section>
 {% endblock %}

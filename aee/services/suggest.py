@@ -24,3 +24,12 @@ def transfer_text(t, tracked_names):
     if t["fee_amount"] is not None:
         out.append(f"Transfer fee: {fmt_fee(t['fee_amount'], t['kind'])}.")
     return "\n".join(out)
+
+
+def turkish_transfer(t):
+    labels = {"rumor":"TRANSFER İDDİASI", "talks":"GÖRÜŞMELER", "agreed":"ANLAŞMA SAĞLANDI", "official":"RESMÎ TRANSFER", "failed":"TRANSFER İPTAL"}
+    status = t["transfer_status"]
+    text = f"🚨 {labels[status]} | {t['player_name']}\n\n{t['from_club_name']} → {t['to_club_name']}"
+    if t["fee_amount"] is not None:
+        text += f"\nBonservis: {fmt_fee(t['fee_amount'], t['kind'])}"
+    return text + "\n\nFM26 · AEESports"

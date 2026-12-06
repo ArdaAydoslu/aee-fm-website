@@ -76,6 +76,22 @@ def comment(post_id):
     return redirect(url_for("public.post_detail", post_id=post_id))
 
 
+@bp.route("/comment/<int:comment_id>/delete", methods=["POST"])
+@login_required
+def delete_comment(comment_id):
+    db = get_db()
+    c = db.execute("SELECT * FROM comments WHERE id=?", (comment_id,)).fetchone()
+    if c is None:
+        abort(404)
+    if g.user["role"] != "admin" and c["author_id"] != g.user["id"]:
+        abort(403)
+    with db:
+        db.execute("DELETE FROM comments WHERE id=?", (comment_id,))
+        if g.user["role"] == "admin":
+            audit(db, g.user["id"], "delete", "comment", comment_id, "removed by admin")
+    return redirect(url_for("public.post_detail", post_id=c["post_id"]))
+
+
 @bp.route("/post/<int:post_id>/share", methods=["POST"])
 @login_required
 def share(post_id):

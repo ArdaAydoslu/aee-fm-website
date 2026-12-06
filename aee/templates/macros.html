@@ -4,7 +4,7 @@
 
 {% macro crest(img, color, short, cls='') %}{% if img %}<img class="crest {{ cls }}" src="{{ url_for('public.media', name=img) }}" alt="{{ short }} crest">{% else %}<svg class="crest {{ cls }}" viewBox="0 0 40 40" role="img" aria-label="{{ short }}"><path d="M20 2 36 7v13c0 9-6.5 15.5-16 18C10.5 35.500 4 29 4 20V7z" fill="{{ color }}"/><text x="20" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Inter,Arial,sans-serif">{{ short }}</text></svg>{% endif %}{% endmacro %}
 
-{% macro avatar(username, img, cls='') %}{% if img %}<img class="avatar {{ cls }}" src="{{ url_for('public.media', name=img) }}" alt="">{% else %}<span class="avatar {{ cls }}" aria-hidden="true">{{ username[:1]|upper }}</span>{% endif %}{% endmacro %}
+{% macro avatar(username, img, cls='') %}{% if username|lower == 'aeesports' %}<img class="avatar {{ cls }}" src="{{ url_for('static', filename='img/aeesports.png') }}" alt="AEESports">{% elif img %}<img class="avatar {{ cls }}" src="{{ url_for('public.media', name=img) }}" alt="">{% else %}<span class="avatar {{ cls }}" aria-hidden="true">{{ username[:1]|upper }}</span>{% endif %}{% endmacro %}
 
 {% macro username(name, role) %}<span class="uname">{{ name }}{% if role == 'official' %}{{ badge() }}{% endif %}</span>{% endmacro %}
 
@@ -24,7 +24,7 @@
 
 {% macro transfer_card(t) %}
 <div class="transfer-card">
-  <div class="tc-head"><span class="tag tag-transfer">{{ 'LOAN' if t.kind == 'loan' else 'TRANSFER' }}</span><span>{{ t.transfer_date|datefmt }}</span></div>
+  <div class="tc-head"><span class="tag tag-transfer">{{ 'LOAN' if t.kind == 'loan' else 'TRANSFER' }}</span><span>{{ {"rumor":"Söylenti","talks":"Görüşmeler","agreed":"Anlaşma sağlandı","official":"Resmî","failed":"İptal"}.get(t.transfer_status,"Resmî") }} · {{ t.transfer_date|datefmt }}</span></div>
   {% if t.image %}<img class="tc-img" src="{{ url_for('public.media', name=t.image) }}" alt="{{ t.player_name }}">{% endif %}
   <div class="tc-player">{{ t.player_name }}</div>
   <div class="tc-move">
@@ -52,13 +52,16 @@
     {% else %}
       {{ post_body(p) }}
     {% endif %}
+    {% if not preview and p.repost_of_id and current_user and (current_user.role == 'admin' or current_user.id == p.author_id) %}
+    <footer class="post-actions"><form method="post" action="{{ url_for('social.delete_post', post_id=p.id) }}" data-confirm="Delete this post?">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act danger">Delete</button></form></footer>
+    {% endif %}
     {% if not preview and not p.repost_of_id %}
     <footer class="post-actions">
       <a class="act" href="{{ url_for('public.post_detail', post_id=p.id) }}">💬 {{ p.comments }}</a>
       {% if current_user %}
       <form method="post" action="{{ url_for('social.share', post_id=p.id) }}">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act{% if p.reposted %} on{% endif %}" title="Share to your profile">↻ {{ p.reposts }}</button></form>
       <form method="post" action="{{ url_for('social.like', post_id=p.id) }}" data-like>{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act{% if p.liked %} on{% endif %}" aria-label="Like">♥ <span>{{ p.likes }}</span></button></form>
-      {% if current_user.id == p.author_id or (current_user.role == 'admin' and p.kind == 'text') %}
+      {% if current_user.role == 'admin' or (current_user.id == p.author_id and p.kind == 'text') %}
       <form method="post" action="{{ url_for('social.delete_post', post_id=p.id) }}" data-confirm="Delete this post?">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act danger">Delete</button></form>
       {% endif %}
       {% else %}

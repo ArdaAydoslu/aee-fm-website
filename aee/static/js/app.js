@@ -32,6 +32,17 @@
       var o = sel.options[sel.selectedIndex];
       if (o && o.dataset.suggest && (!touched || window.confirm('Replace the text with a new draft from the stored data?'))) { body.value = o.dataset.suggest; touched = false; }
     }
+    var gen = document.getElementById('news-generate');
+    if (gen) gen.addEventListener('click', function () {
+      var type = document.getElementById('news-template').value;
+      var subject = document.getElementById('news-subject').value.trim();
+      var details = document.getElementById('news-details').value.trim();
+      var titles = {breaking:'🚨 SON DAKİKA',official:'✍️ RESMÎ TRANSFER',rumor:'👀 TRANSFER İDDİASI',injury:'🏥 SAKATLIK HABERİ',match:'⚽ MAÇ SONU',champion:'🏆 ŞAMPİYONLUK',press:'🎙️ BASIN AÇIKLAMASI',exclusive:'🔥 ÖZEL HABER'};
+      if (!subject || !details) { window.alert('Oyuncu/takım ve detayları gir.'); return; }
+      if (body.value.trim() && !window.confirm('Mevcut metin değiştirilsin mi?')) return;
+      kind.value = 'news'; sync();
+      body.value = titles[type] + ' | ' + subject + '\n\n' + details + '\n\nFM26 · AEESports'; touched = true;
+    });
     kind.addEventListener('change', sync);
     fx.addEventListener('change', function () { suggest(fx); });
     tr.addEventListener('change', function () { suggest(tr); });

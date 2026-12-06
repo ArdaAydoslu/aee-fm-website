@@ -358,7 +358,7 @@ def transfer_form_data():
     f = request.form
     return dict(player_name=f.get("player_name"), from_club_name=f.get("from_club_name"), to_club_name=f.get("to_club_name"),
                 fee=f.get("fee"), kind=f.get("kind"), transfer_date=f.get("transfer_date"), source=f.get("source", "manual_admin"),
-                season_id=f.get("season_id"))
+                season_id=f.get("season_id"), transfer_status=f.get("transfer_status"))
 
 
 @bp.route("/transfers", methods=["GET", "POST"])
@@ -429,7 +429,7 @@ def publisher_lists(db):
     transfers = db.execute(TRANSFER_SELECT + " WHERE t.source != 'simulated' ORDER BY t.transfer_date DESC, t.id DESC LIMIT 300").fetchall()
     tracked = {r["name"] for r in db.execute("SELECT name FROM clubs")}
     fx_text = {f["id"]: suggest.fixture_text(f) for f in fixtures}
-    tr_text = {t["id"]: suggest.transfer_text(t, tracked) for t in transfers}
+    tr_text = {t["id"]: suggest.turkish_transfer(t) for t in transfers}
     return fixtures, transfers, fx_text, tr_text
 
 
