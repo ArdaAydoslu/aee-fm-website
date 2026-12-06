@@ -35,5 +35,5 @@
   </main>
   <aside class="right">{% block aside %}{% endblock %}{% if request.blueprint != 'admin' %}{{ derby_panel(derbies()) }}{% endif %}<p class="foot muted">© {{ year }} AEE · career data is entered manually by the admin and is independent of real-world results.</p></aside>
 </div>
-</body>
+<script defer src="{{ url_for('static', filename='js/club-crests.js') }}"></script></body>
 </html>
