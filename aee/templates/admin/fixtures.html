@@ -1,0 +1,33 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf, source_tag with context %}
+{% block title %}Fixtures{% endblock %}
+{% block admin %}
+<h1 class="page-title">Fixtures</h1>
+<form method="get" class="filters">
+  <select name="season" data-autosubmit>{% for s in seasons %}<option value="{{ s.id }}" {{ 'selected' if season and s.id == season.id }}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="competition" data-autosubmit><option value="">All competitions</option>{% for c in comps %}<option value="{{ c.id }}" {{ 'selected' if c.id == comp_id }}>{{ c.name }}</option>{% endfor %}</select>
+  <select name="status" data-autosubmit><option value="">Any status</option>{% for s in statuses %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}</select></form>
+{% if not season %}<div class="panel">Create a season first.</div>{% else %}
+<form method="post" action="{{ url_for('admin.fixture_new') }}" class="panel form grid2">{{ csrf() }}<input type="hidden" name="season_id" value="{{ season.id }}">
+  <h3 class="span2">Add fixture to {{ season.name }}</h3>
+  <label>Competition<select name="competition_id" required>{% for c in comps %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Round / matchday<input name="round_label" maxlength="40" placeholder="Matchday 24"></label>
+  <label>Home team<select name="home_id" required>{% for c in clubs %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Away team<select name="away_id" required>{% for c in clubs %}<option value="{{ c.id }}" {{ 'selected' if loop.index == 2 }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Date<input type="date" name="match_date" required></label>
+  <label>Status<select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></label>
+  <label>Home score<input name="home_score" inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}"></label>
+  <label>Away score<input name="away_score" inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}"></label>
+  <label>Data source<select name="source">{% for s in sources %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
+  <div class="span2"><button class="btn">Add fixture</button></div></form>
+<form method="post" action="{{ url_for('admin.fixture_import') }}" enctype="multipart/form-data" class="panel form">{{ csrf() }}<input type="hidden" name="season_id" value="{{ season.id }}">
+  <h3>Bulk import</h3><p class="muted small">Columns: date (YYYY-MM-DD), competition, home, away; optional home_score, away_score, status, round. Excel: save as “CSV UTF-8”. Team and competition names must match exactly. If any row is invalid, nothing is imported.</p>
+  <label>Format<select name="format">{% for i in importers %}<option value="{{ i.key }}">{{ i.label }}</option>{% endfor %}</select></label>
+  <label>File<input type="file" name="file" accept=".csv,text/csv" required></label>
+  <label>Data source<select name="source">{% for s in sources %}<option>{{ s }}</option>{% endfor %}</select></label>
+  <button class="btn">Import</button></form>
+<div class="table-wrap"><table class="league admin-table"><thead><tr><th class="l">Date</th><th class="l">Match</th><th>Score</th><th class="l">Competition</th><th>Status</th><th></th></tr></thead><tbody>
+{% for f in fixtures %}<tr><td class="l">{{ f.match_date|datefmt }}</td><td class="l">{{ f.home_name }} v {{ f.away_name }} {{ source_tag(f.source) }}</td><td>{{ (f.home_score ~ '–' ~ f.away_score) if f.status == 'played' else '' }}</td><td class="l">{{ f.competition }}{% if f.round_label %} · {{ f.round_label }}{% endif %}</td><td><span class="pill pill-{{ f.status }}">{{ f.status }}</span></td>
+<td class="actions"><a class="btn small ghost" href="{{ url_for('admin.fixture_edit', fid=f.id) }}">Edit</a>
+<form method="post" action="{{ url_for('admin.fixture_delete', fid=f.id) }}" data-confirm="Delete this fixture?">{{ csrf() }}<button class="btn small danger">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="muted">No fixtures match.</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% from 'macros.html' import post_card, csrf, avatar, username with context %}
+{% block title %}{{ u.username }}{% endblock %}
+{% block content %}
+<section class="panel profile-head">
+  {{ avatar(u.username, u.avatar, 'xl') }}
+  <div class="grow"><h1>{{ username(u.username, u.role) }}</h1>
+    {% if u.bio %}<p>{{ u.bio }}</p>{% endif %}
+    <p class="muted">{% if u.club_name %}Supports <a href="{{ url_for('public.club', slug=u.club_slug) }}">{{ u.club_name }}</a> · {% endif %}{{ counts.followers }} followers · {{ counts.following }} following · joined {{ u.created_at|datefmt }}</p></div>
+  {% if current_user and current_user.id != u.id %}
+  <form method="post" action="{{ url_for('social.follow', username=u.username) }}">{{ csrf() }}<button class="btn {{ 'ghost' if following }}">{{ 'Following' if following else 'Follow' }}</button></form>
+  {% elif current_user %}<a class="btn ghost" href="{{ url_for('social.settings') }}">Edit profile</a>{% endif %}
+</section>
+{% for p in posts %}{{ post_card(p) }}{% else %}<div class="panel muted">No posts yet.</div>{% endfor %}
+{% if next_before %}<a class="btn ghost more" href="{{ url_for('public.profile', username=u.username, before=next_before) }}">Load more</a>{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf with context %}
+{% block title %}Users{% endblock %}
+{% block admin %}
+<h1 class="page-title">Users</h1>
+<div class="table-wrap"><table class="league admin-table"><thead><tr><th class="l">Username</th><th class="l">Email</th><th>Role</th><th>Posts</th><th>Joined</th><th></th></tr></thead><tbody>
+{% for u in users %}<tr><td class="l">{{ u.username }}</td><td class="l">{{ u.email or '—' }}</td><td>{{ u.role }}</td><td>{{ u.posts }}</td><td>{{ u.created_at|datefmt }}</td>
+<td>{% if u.role == 'user' %}<form method="post" action="{{ url_for('admin.user_toggle', uid=u.id) }}" data-confirm="Change this account's status?">{{ csrf() }}<button class="btn small {{ 'danger' if u.is_active else '' }}">{{ 'Suspend' if u.is_active else 'Reinstate' }}</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

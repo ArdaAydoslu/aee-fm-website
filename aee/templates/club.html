@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% from 'macros.html' import crest, csrf, fixture_rows, transfer_card, post_card with context %}
+{% block title %}{{ club.name }}{% endblock %}
+{% block content %}
+<section class="panel club-head">{{ crest(club.crest, club.primary_color, club.short_name, 'xl') }}
+  <div class="grow"><h1>{{ club.name }}</h1><p class="muted">{{ season.name if season else 'No active season' }}</p></div>
+  {% if current_user %}<form method="post" action="{{ url_for('social.follow_club', slug=club.slug) }}">{{ csrf() }}<button class="btn {{ 'ghost' if following }}">{{ 'Following' if following else 'Follow club' }}</button></form>{% endif %}</section>
+{% if season %}
+<section class="stats">
+  <div><span>{{ row.position if row and row.played else '–' }}</span>League position</div>
+  <div><span>{{ row.points if row else 0 }}</span>Points</div>
+  <div><span>{{ row.played if row else 0 }}</span>Played</div>
+  <div><span>{{ row.won if row else 0 }}-{{ row.drawn if row else 0 }}-{{ row.lost if row else 0 }}</span>W-D-L</div>
+  <div><span>{{ row.gf if row else 0 }}:{{ row.ga if row else 0 }}</span>Goals</div>
+  <div><span>{{ '%+d'|format(row.gd) if row and row.gd else 0 }}</span>Goal diff.</div>
+</section>
+{% if overall and overall.played and (not row or overall.played != row.played) %}<p class="muted">All competitions: {{ overall.played }} played · {{ overall.won }}W {{ overall.drawn }}D {{ overall.lost }}L · {{ overall.gf }}:{{ overall.ga }}</p>{% endif %}
+<section><h2>Upcoming fixtures</h2>{{ fixture_rows(upcoming) }}</section>
+<section><h2>Recent results</h2>{{ fixture_rows(results) }}</section>
+{% endif %}
+<section><h2>Transfer history</h2>{% for t in transfers %}{{ transfer_card(t) }}{% else %}<p class="muted">No transfers recorded.</p>{% endfor %}</section>
+<section><h2>AEESports on {{ club.name }}</h2>{% for p in news %}{{ post_card(p) }}{% else %}<p class="muted">No AEESports posts yet.</p>{% endfor %}</section>
+{% endblock %}

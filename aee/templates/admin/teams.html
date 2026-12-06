@@ -1,0 +1,15 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf, crest with context %}
+{% block title %}Teams{% endblock %}
+{% block admin %}
+<h1 class="page-title">Teams &amp; competitions</h1>
+<form method="post" class="panel form grid2">{{ csrf() }}<h3 class="span2">Add team</h3>
+  <label>Name<input name="name" required maxlength="60"></label><label>Short name (3–4 letters)<input name="short_name" required maxlength="4"></label>
+  <label>Colour<input type="color" name="primary_color" value="#1fd36b"></label><div><button class="btn">Add team</button></div></form>
+{% for c in clubs %}
+<form method="post" action="{{ url_for('admin.team_update', cid=c.id) }}" enctype="multipart/form-data" class="panel result-form">{{ csrf() }}
+  <div class="rf-teams">{{ crest(c.crest, c.primary_color, c.short_name) }}<strong>{{ c.name }}</strong></div>
+  <div class="rf-meta"><input name="short_name" value="{{ c.short_name }}" maxlength="4" aria-label="Short name"><input type="color" name="primary_color" value="{{ c.primary_color }}" aria-label="Colour"><input type="file" name="crest" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="Crest image"><button class="btn small">Save</button></div></form>{% endfor %}
+<h2>Competitions</h2>
+<ul class="log">{% for c in comps %}<li>{{ c.name }} <span class="muted">({{ c.kind }}{{ ', table' if c.kind == 'league' }})</span></li>{% endfor %}</ul>
+<form method="post" action="{{ url_for('admin.competition_new') }}" class="panel form inline">{{ csrf() }}<input name="name" required maxlength="60" placeholder="Competition name"><select name="kind"><option value="league">league (has table)</option><option value="cup">cup</option></select><button class="btn">Add</button></form>
+{% endblock %}

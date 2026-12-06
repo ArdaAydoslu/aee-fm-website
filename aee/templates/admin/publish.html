@@ -1,0 +1,20 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf, post_card with context %}
+{% block title %}AEESports publisher{% endblock %}
+{% block admin %}
+<h1 class="page-title">AEESports publisher{% if existing %} · editing #{{ existing.id }}{% endif %}</h1>
+<p class="muted">Nothing is ever published automatically. Every post is written or approved here by the administrator.</p>
+<form method="post" enctype="multipart/form-data" class="panel form" id="publisher">{{ csrf() }}
+  {% if existing %}<input type="hidden" name="post" value="{{ existing.id }}">{% endif %}
+  {% if form.image %}<input type="hidden" name="image_path" value="{{ form.image }}">{% endif %}
+  <label>Post type<select name="kind" id="kind"><option value="news" {{ 'selected' if form.kind == 'news' }}>News (text)</option><option value="match" {{ 'selected' if form.kind == 'match' }}>Match result</option><option value="transfer" {{ 'selected' if form.kind == 'transfer' }}>Transfer</option></select></label>
+  <label data-for="match">Match<select name="fixture_id" id="fixture"><option value="">— choose a played match —</option>{% for f in fixtures %}<option value="{{ f.id }}" data-suggest="{{ fx_text[f.id] }}" {{ 'selected' if form.fixture_id == f.id }}>{{ f.match_date }} · {{ f.home_name }} {{ f.home_score }}–{{ f.away_score }} {{ f.away_name }} ({{ f.competition }})</option>{% endfor %}</select></label>
+  <label data-for="transfer">Transfer<select name="transfer_id" id="transfer"><option value="">— choose a transfer —</option>{% for t in transfers %}<option value="{{ t.id }}" data-suggest="{{ tr_text[t.id] }}" {{ 'selected' if form.transfer_id == t.id }}>{{ t.transfer_date }} · {{ t.player_name }}: {{ t.from_club_name }} → {{ t.to_club_name }}</option>{% endfor %}</select></label>
+  <label>Related club (optional)<select name="club_id"><option value="">—</option>{% for c in clubs %}<option value="{{ c.id }}" {{ 'selected' if form.club_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Text<textarea name="body" id="body" rows="7" maxlength="1000" required>{{ form.body }}</textarea><small>Choosing a match or transfer fills in a draft from the stored data. Edit it freely.</small></label>
+  <label>Image (optional)<input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+  {% if form.image %}<label class="check"><input type="checkbox" name="remove_image"> Remove current image</label>{% endif %}
+  <label class="check"><input type="checkbox" name="confirm_verified"> I have verified this information against the career data. (required to publish)</label>
+  <div class="actions"><button class="btn ghost" name="action" value="preview">Preview</button><button class="btn ghost" name="action" value="draft">Save draft</button><button class="btn" name="action" value="publish">Publish</button></div>
+</form>
+{% if preview %}<h2>Preview</h2>{{ post_card(preview, preview=True) }}{% endif %}
+{% endblock %}

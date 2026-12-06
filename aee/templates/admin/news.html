@@ -1,0 +1,11 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf, post_card with context %}
+{% block title %}News{% endblock %}
+{% block admin %}
+<h1 class="page-title">AEESports posts</h1><a class="btn" href="{{ url_for('admin.publish') }}">New post</a>
+{% for p in posts %}<div class="news-item">{{ post_card(p, preview=True) }}
+  <div class="actions"><a class="btn small ghost" href="{{ url_for('admin.publish', post=p.id) }}">Edit</a>
+  {% if p.status == 'draft' %}<form method="post" action="{{ url_for('admin.news_action', pid=p.id, action='publish') }}">{{ csrf() }}<button class="btn small">Publish</button></form>
+  {% else %}<a class="btn small ghost" href="{{ url_for('public.post_detail', post_id=p.id) }}">View</a><form method="post" action="{{ url_for('admin.news_action', pid=p.id, action='unpublish') }}">{{ csrf() }}<button class="btn small ghost">Unpublish</button></form>{% endif %}
+  <form method="post" action="{{ url_for('admin.news_action', pid=p.id, action='delete') }}" data-confirm="Delete this post?">{{ csrf() }}<button class="btn small danger">Delete</button></form></div></div>
+{% else %}<p class="muted">No AEESports posts yet.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'admin/base.html' %}
+{% block title %}Activity{% endblock %}
+{% block admin %}
+<h1 class="page-title">Activity history</h1>
+<ul class="log">{% for a in rows %}<li><span class="muted">{{ a.created_at|dt }}</span> <strong>{{ a.username or 'system' }}</strong> {{ a.action }} {{ a.entity }}{% if a.entity_id %} #{{ a.entity_id }}{% endif %} {{ a.detail }}</li>{% else %}<li class="muted">No activity yet.</li>{% endfor %}</ul>
+{% endblock %}

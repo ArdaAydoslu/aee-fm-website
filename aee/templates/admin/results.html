@@ -1,0 +1,19 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf, source_tag with context %}
+{% block title %}Results{% endblock %}
+{% block admin %}
+<h1 class="page-title">Match results</h1>
+<form method="get" class="filters"><select name="season" data-autosubmit>{% for s in seasons %}<option value="{{ s.id }}" {{ 'selected' if season and s.id == season.id }}>{{ s.name }}</option>{% endfor %}</select></form>
+{% if saved %}<div class="flash ok">Result saved. <a href="{{ url_for('admin.publish', fixture=saved) }}">Create the AEESports post →</a></div>{% endif %}
+<h2>Awaiting a result</h2>
+{% for f in pending %}
+<form method="post" action="{{ url_for('admin.fixture_result', fid=f.id) }}" class="panel result-form">{{ csrf() }}
+  <div class="rf-teams"><strong>{{ f.home_name }}</strong><input name="home_score" inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}" required aria-label="Home score"><span>–</span><input name="away_score" inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}" required aria-label="Away score"><strong>{{ f.away_name }}</strong></div>
+  <div class="rf-meta"><span class="muted">{{ f.competition }}{% if f.round_label %} · {{ f.round_label }}{% endif %}</span>
+  <input type="date" name="match_date" value="{{ f.match_date }}" required aria-label="Match date">
+  <select name="status" aria-label="Status"><option value="played">played</option><option value="postponed">postponed</option><option value="cancelled">cancelled</option></select>
+  <select name="source" aria-label="Source">{% for s in ['manual_admin','fm_export','simulated'] %}<option {{ 'selected' if s == f.source }}>{{ s }}</option>{% endfor %}</select>
+  <button class="btn small">Save result</button></div>
+</form>{% else %}<p class="muted">No scheduled fixtures. Add some under <a href="{{ url_for('admin.fixtures') }}">Fixtures</a>.</p>{% endfor %}
+<h2>Recently played</h2>
+<div class="table-wrap"><table class="league admin-table"><tbody>{% for f in recent %}<tr><td class="l">{{ f.match_date|datefmt }}</td><td class="l">{{ f.home_name }} {{ f.home_score }}–{{ f.away_score }} {{ f.away_name }} {{ source_tag(f.source) }}</td><td><a class="btn small ghost" href="{{ url_for('admin.fixture_edit', fid=f.id) }}">Correct</a> <a class="btn small" href="{{ url_for('admin.publish', fixture=f.id) }}">Post</a></td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

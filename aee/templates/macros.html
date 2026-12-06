@@ -1,0 +1,96 @@
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro badge() %}<svg class="badge" viewBox="0 0 24 24" role="img" aria-label="Verified AEESports account"><title>Official AEESports account</title><rect x="1" y="1" width="22" height="22" rx="7" fill="#2f9bff"/><path d="M6.5 8.5h2.2l1-1.6h4.6l1 1.6h2.2c.8 0 1.5.7 1.5 1.5v6c0 .8-.7 1.5-1.5 1.5h-11c-.8 0-1.5-.7-1.5-1.5v-6c0-.8.7-1.5 1.5-1.5z" fill="#fff"/><circle cx="12" cy="13" r="3" fill="#2f9bff"/><circle cx="12" cy="13" r="1.3" fill="#fff"/></svg>{% endmacro %}
+
+{% macro crest(img, color, short, cls='') %}{% if img %}<img class="crest {{ cls }}" src="{{ url_for('public.media', name=img) }}" alt="{{ short }} crest">{% else %}<svg class="crest {{ cls }}" viewBox="0 0 40 40" role="img" aria-label="{{ short }}"><path d="M20 2 36 7v13c0 9-6.5 15.5-16 18C10.5 35.500 4 29 4 20V7z" fill="{{ color }}"/><text x="20" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Inter,Arial,sans-serif">{{ short }}</text></svg>{% endif %}{% endmacro %}
+
+{% macro avatar(username, img, cls='') %}{% if img %}<img class="avatar {{ cls }}" src="{{ url_for('public.media', name=img) }}" alt="">{% else %}<span class="avatar {{ cls }}" aria-hidden="true">{{ username[:1]|upper }}</span>{% endif %}{% endmacro %}
+
+{% macro username(name, role) %}<span class="uname">{{ name }}{% if role == 'official' %}{{ badge() }}{% endif %}</span>{% endmacro %}
+
+{% macro source_tag(src) %}{% if src != 'manual_admin' %}<span class="tag tag-{{ src }}">{{ 'FM export' if src == 'fm_export' else 'Simulated' }}</span>{% endif %}{% endmacro %}
+
+{% macro match_card(f) %}
+<div class="match-card">
+  <div class="mc-meta"><span>{{ f.competition }}{% if f.round_label %} · {{ f.round_label }}{% endif %}</span><span>{{ f.match_date|datefmt }}</span></div>
+  <div class="mc-body">
+    <a class="mc-team" href="{{ url_for('public.club', slug=f.home_slug) }}">{{ crest(f.home_crest, f.home_color, f.home_short) }}<span>{{ f.home_name }}</span></a>
+    <div class="mc-score">{% if f.status == 'played' %}{{ f.home_score }} – {{ f.away_score }}{% else %}v{% endif %}</div>
+    <a class="mc-team" href="{{ url_for('public.club', slug=f.away_slug) }}">{{ crest(f.away_crest, f.away_color, f.away_short) }}<span>{{ f.away_name }}</span></a>
+  </div>
+  <div class="mc-status"><span class="pill pill-{{ f.status }}">{{ 'Full time' if f.status == 'played' else f.status|capitalize }}</span> {{ source_tag(f.source) }}</div>
+</div>
+{% endmacro %}
+
+{% macro transfer_card(t) %}
+<div class="transfer-card">
+  <div class="tc-head"><span class="tag tag-transfer">{{ 'LOAN' if t.kind == 'loan' else 'TRANSFER' }}</span><span>{{ t.transfer_date|datefmt }}</span></div>
+  {% if t.image %}<img class="tc-img" src="{{ url_for('public.media', name=t.image) }}" alt="{{ t.player_name }}">{% endif %}
+  <div class="tc-player">{{ t.player_name }}</div>
+  <div class="tc-move">
+    {{ crest(t.from_crest, t.from_color or '#3a463f', t.from_short or (t.from_club_name[:3]|upper), 'sm') }}<span>{{ t.from_club_name }}</span>
+    <span class="arrow">→</span>
+    {{ crest(t.to_crest, t.to_color or '#3a463f', t.to_short or (t.to_club_name[:3]|upper), 'sm') }}<span>{{ t.to_club_name }}</span>
+  </div>
+  <div class="tc-fee">Fee: <strong>{{ t.fee_amount|fee(t.kind) }}</strong> {{ source_tag(t.source) }}</div>
+</div>
+{% endmacro %}
+
+{% macro post_card(p, detail=False, preview=False) %}
+<article class="post{% if p.role == 'official' %} official{% endif %}" id="post-{{ p.id }}">
+  {{ avatar(p.username, p.avatar) }}
+  <div class="post-main">
+    <header class="post-head">
+      <a href="{{ url_for('public.profile', username=p.username) }}">{{ username(p.username, p.role) }}</a>
+      {% if p.status == 'draft' %}<span class="tag tag-draft">Draft</span>{% endif %}
+      {% if p.kind == 'match' %}<span class="tag tag-news">Full time</span>{% elif p.kind == 'transfer' %}<span class="tag tag-transfer">Transfer</span>{% elif p.kind == 'news' %}<span class="tag tag-news">News</span>{% endif %}
+      {% if not preview %}<a class="time" href="{{ url_for('public.post_detail', post_id=p.id) }}">{{ (p.published_at or p.created_at)|dt }}</a>{% endif %}
+    </header>
+    {% if p.repost_of_id %}
+      <div class="shared-label">↻ shared</div>
+      {% if p.original %}<div class="quoted">{{ post_body(p.original) }}</div>{% else %}<div class="muted">The original post is no longer available.</div>{% endif %}
+    {% else %}
+      {{ post_body(p) }}
+    {% endif %}
+    {% if not preview and not p.repost_of_id %}
+    <footer class="post-actions">
+      <a class="act" href="{{ url_for('public.post_detail', post_id=p.id) }}">💬 {{ p.comments }}</a>
+      {% if current_user %}
+      <form method="post" action="{{ url_for('social.share', post_id=p.id) }}">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act{% if p.reposted %} on{% endif %}" title="Share to your profile">↻ {{ p.reposts }}</button></form>
+      <form method="post" action="{{ url_for('social.like', post_id=p.id) }}" data-like>{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act{% if p.liked %} on{% endif %}" aria-label="Like">♥ <span>{{ p.likes }}</span></button></form>
+      {% if current_user.id == p.author_id or (current_user.role == 'admin' and p.kind == 'text') %}
+      <form method="post" action="{{ url_for('social.delete_post', post_id=p.id) }}" data-confirm="Delete this post?">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act danger">Delete</button></form>
+      {% endif %}
+      {% else %}
+      <span class="act">↻ {{ p.reposts }}</span><span class="act">♥ {{ p.likes }}</span>
+      {% endif %}
+      <button type="button" class="act" data-copy="{{ url_for('public.post_detail', post_id=p.id, _external=True) }}">🔗</button>
+    </footer>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+{% macro post_body(p) %}
+  {% if p.body %}<p class="post-text">{{ p.body }}</p>{% endif %}
+  {% if p.fixture %}{{ match_card(p.fixture) }}{% endif %}
+  {% if p.transfer %}{{ transfer_card(p.transfer) }}{% endif %}
+  {% if p.image %}<img class="post-img" src="{{ url_for('public.media', name=p.image) }}" alt="Attached image" loading="lazy">{% endif %}
+{% endmacro %}
+
+{% macro league_rows(table, highlight=none) %}
+<div class="table-wrap"><table class="league">
+  <thead><tr><th>#</th><th class="l">Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th class="hide-sm">Form</th></tr></thead>
+  <tbody>{% for r in table %}
+    <tr{% if highlight and r.club.id == highlight %} class="hl"{% endif %}>
+      <td>{{ r.position if r.played else '–' }}</td>
+      <td class="l"><a class="clubcell" href="{{ url_for('public.club', slug=r.club.slug) }}">{{ crest(r.club.crest, r.club.primary_color, r.club.short_name, 'sm') }}{{ r.club.name }}</a></td>
+      <td>{{ r.played }}</td><td>{{ r.won }}</td><td>{{ r.drawn }}</td><td>{{ r.lost }}</td><td>{{ r.gf }}</td><td>{{ r.ga }}</td><td>{{ '%+d'|format(r.gd) if r.gd else 0 }}</td><td><strong>{{ r.points }}</strong></td>
+      <td class="hide-sm">{% for x in r.form %}<span class="form f{{ x }}">{{ x }}</span>{% endfor %}</td>
+    </tr>{% endfor %}
+  </tbody></table></div>
+{% endmacro %}
+
+{% macro fixture_rows(rows) %}
+{% for f in rows %}<div class="fx-row">{{ match_card(f) }}</div>{% else %}<p class="muted">Nothing here yet.</p>{% endfor %}
+{% endmacro %}

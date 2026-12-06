@@ -1,0 +1,19 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf, transfer_card with context %}
+{% block title %}Transfers{% endblock %}
+{% block admin %}
+<h1 class="page-title">Transfers</h1>
+<form method="post" enctype="multipart/form-data" class="panel form grid2">{{ csrf() }}<h3 class="span2">Add transfer</h3>
+  <label>Player<input name="player_name" required maxlength="80"></label>
+  <label>Type<select name="kind"><option value="permanent">permanent</option><option value="loan">loan</option></select></label>
+  <label>Previous club<input name="from_club_name" required maxlength="80" list="clublist"></label>
+  <label>New club<input name="to_club_name" required maxlength="80" list="clublist"></label>
+  <datalist id="clublist">{% for c in clubs %}<option value="{{ c.name }}">{% endfor %}</datalist>
+  <label>Fee<input name="fee" placeholder="85m, 500k, free — blank if unknown" maxlength="20"></label>
+  <label>Date<input type="date" name="transfer_date" required></label>
+  <label>Season<select name="season_id"><option value="">—</option>{% for s in seasons %}<option value="{{ s.id }}" {{ 'selected' if active and s.id == active.id }}>{{ s.name }}</option>{% endfor %}</select></label>
+  <label>Data source<select name="source">{% for s in sources %}<option>{{ s }}</option>{% endfor %}</select></label>
+  <label class="span2">Image (optional)<input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+  <div class="span2"><button class="btn">Save transfer</button></div></form>
+{% for t in transfers %}<div class="row-between">{{ transfer_card(t) }}<div class="actions"><a class="btn small" href="{{ url_for('admin.publish', transfer=t.id) }}">Post</a><a class="btn small ghost" href="{{ url_for('admin.transfer_edit', tid=t.id) }}">Edit</a>
+<form method="post" action="{{ url_for('admin.transfer_delete', tid=t.id) }}" data-confirm="Delete this transfer?">{{ csrf() }}<button class="btn small danger">Delete</button></form></div></div>{% else %}<p class="muted">No transfers yet.</p>{% endfor %}
+{% endblock %}

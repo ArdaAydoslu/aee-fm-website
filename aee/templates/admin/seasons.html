@@ -1,0 +1,19 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf with context %}
+{% block title %}Seasons{% endblock %}
+{% block admin %}
+<h1 class="page-title">Seasons</h1>
+<form method="post" class="panel form">{{ csrf() }}<h3>New season</h3>
+  <label>Name<input name="name" required maxlength="20" placeholder="2026/27"></label>
+  <fieldset><legend>Active teams</legend>{% for c in clubs %}<label class="check"><input type="checkbox" name="clubs" value="{{ c.id }}" {{ 'checked' if c.slug in ('arsenal','manchester-united','liverpool') }}> {{ c.name }}</label>{% endfor %}</fieldset>
+  <button class="btn">Create season</button></form>
+{% for s in seasons %}
+<section class="panel"><div class="row-between"><h3>{{ s.name }} {% if s.is_active %}<span class="tag tag-news">Active</span>{% endif %}</h3><span class="muted">{{ s.fixtures }} fixtures</span></div>
+  <form method="post" action="{{ url_for('admin.season_teams', sid=s.id) }}" class="form">{{ csrf() }}
+    <fieldset><legend>Teams</legend>{% set ids = teams[s.id]|map(attribute='id')|list %}{% for c in clubs %}<label class="check"><input type="checkbox" name="clubs" value="{{ c.id }}" {{ 'checked' if c.id in ids }}> {{ c.name }}</label>{% endfor %}</fieldset>
+    <button class="btn small ghost">Save teams</button></form>
+  <div class="actions">
+    {% if not s.is_active %}<form method="post" action="{{ url_for('admin.season_activate', sid=s.id) }}">{{ csrf() }}<button class="btn small">Make active</button></form>{% endif %}
+    <a class="btn small ghost" href="{{ url_for('admin.fixtures', season=s.id) }}">Fixtures</a>
+    {% if not s.fixtures %}<form method="post" action="{{ url_for('admin.season_delete', sid=s.id) }}" data-confirm="Delete season {{ s.name }}?">{{ csrf() }}<button class="btn small danger">Delete</button></form>{% endif %}</div>
+</section>{% endfor %}
+{% endblock %}

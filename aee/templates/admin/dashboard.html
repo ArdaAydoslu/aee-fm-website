@@ -1,0 +1,20 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import match_card, transfer_card with context %}
+{% block title %}Admin{% endblock %}
+{% block admin %}
+<h1 class="page-title">Overview</h1>
+<section class="stats">
+  <div><span>{{ season.name if season else '—' }}</span>Active season</div>
+  <div><span>{{ stats.played }}/{{ stats.fixtures }}</span>Matches played</div>
+  <div><span>{{ stats.transfers }}</span>Transfers</div>
+  <div><span>{{ stats.published }}</span>AEESports posts</div>
+  <div><span>{{ stats.drafts }}</span>Drafts</div>
+  <div><span>{{ stats.users }}</span>Users</div>
+</section>
+{% if not season %}<div class="panel">Start by <a href="{{ url_for('admin.seasons') }}">creating a season</a> and selecting the three teams.</div>{% endif %}
+<h2>Results without an AEESports post</h2>
+{% for f in no_post %}<div class="row-between">{{ match_card(f) }}<a class="btn small" href="{{ url_for('admin.publish', fixture=f.id) }}">Write post</a></div>{% else %}<p class="muted">All played matches have a post.</p>{% endfor %}
+<h2>Transfers without an AEESports post</h2>
+{% for t in tr_no_post %}<div class="row-between">{{ transfer_card(t) }}<a class="btn small" href="{{ url_for('admin.publish', transfer=t.id) }}">Write post</a></div>{% else %}<p class="muted">Nothing pending.</p>{% endfor %}
+<h2>Recent activity</h2>
+<ul class="log">{% for a in activity %}<li><span class="muted">{{ a.created_at|dt }}</span> {{ a.action }} {{ a.entity }} #{{ a.entity_id }} {{ a.detail }}</li>{% else %}<li class="muted">No activity yet.</li>{% endfor %}</ul>
+{% endblock %}

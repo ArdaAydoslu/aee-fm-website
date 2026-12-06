@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% from 'macros.html' import transfer_card with context %}
+{% block title %}Transfers{% endblock %}
+{% block content %}<h1 class="page-title">Transfers</h1>{% for t in transfers %}{{ transfer_card(t) }}{% else %}<div class="panel muted">No transfers recorded yet.</div>{% endfor %}{% endblock %}

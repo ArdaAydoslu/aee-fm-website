@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% from 'macros.html' import league_rows, fixture_rows with context %}
+{% block title %}Table &amp; fixtures{% endblock %}
+{% block content %}
+<h1 class="page-title">Table &amp; fixtures</h1>
+<form method="get" class="filters">
+  <select name="season" data-autosubmit>{% for s in seasons %}<option value="{{ s.id }}" {{ 'selected' if season and s.id == season.id }}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="competition" data-autosubmit>{% for c in comps %}<option value="{{ c.id }}" {{ 'selected' if comp and c.id == comp.id }}>{{ c.name }}</option>{% endfor %}</select>
+  <noscript><button class="btn">Show</button></noscript></form>
+{% if not season %}<div class="panel muted">No season has been created yet.</div>{% else %}
+{% if comp and comp.kind == 'league' %}<section><h2>{{ comp.name }} table</h2>{{ league_rows(table) }}<p class="muted small">Ranked by points, goal difference, then goals scored. Based only on results entered in AEE.</p></section>{% endif %}
+<section><h2>Results</h2>{{ fixture_rows(results) }}</section>
+<section><h2>Upcoming</h2>{{ fixture_rows(upcoming) }}</section>{% endif %}
+{% endblock %}

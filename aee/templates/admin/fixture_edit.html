@@ -1,0 +1,16 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf with context %}
+{% block title %}Edit fixture{% endblock %}
+{% block admin %}
+<h1 class="page-title">Edit fixture · {{ f.season }}</h1>
+<form method="post" class="panel form grid2">{{ csrf() }}
+  <label>Competition<select name="competition_id">{% for c in comps %}<option value="{{ c.id }}" {{ 'selected' if c.id == f.competition_id }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Round<input name="round_label" maxlength="40" value="{{ f.round_label }}"></label>
+  <label>Home team<select name="home_id">{% for c in clubs %}<option value="{{ c.id }}" {{ 'selected' if c.id == f.home_club_id }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Away team<select name="away_id">{% for c in clubs %}<option value="{{ c.id }}" {{ 'selected' if c.id == f.away_club_id }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Date<input type="date" name="match_date" value="{{ f.match_date }}" required></label>
+  <label>Status<select name="status">{% for s in statuses %}<option {{ 'selected' if s == f.status }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Home score<input name="home_score" inputmode="numeric" maxlength="2" value="{{ f.home_score if f.home_score is not none }}"></label>
+  <label>Away score<input name="away_score" inputmode="numeric" maxlength="2" value="{{ f.away_score if f.away_score is not none }}"></label>
+  <label>Data source<select name="source">{% for s in sources %}<option {{ 'selected' if s == f.source }}>{{ s }}</option>{% endfor %}</select></label>
+  <div class="span2 actions"><button class="btn">Save</button><a class="btn ghost" href="{{ url_for('admin.fixtures', season=f.season_id) }}">Cancel</a></div></form>
+{% endblock %}

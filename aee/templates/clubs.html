@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% from 'macros.html' import crest with context %}
+{% block title %}Clubs{% endblock %}
+{% block content %}
+<h1 class="page-title">Clubs</h1>
+<div class="grid">{% for c in clubs %}{% set r = positions.get(c.id) %}
+<a class="panel club-tile" href="{{ url_for('public.club', slug=c.slug) }}">{{ crest(c.crest, c.primary_color, c.short_name, 'lg') }}<strong>{{ c.name }}</strong>
+<span class="muted">{% if r and r.played %}{{ r.position }}{{ 'st' if r.position == 1 else 'nd' if r.position == 2 else 'rd' if r.position == 3 else 'th' }} · {{ r.points }} pts{% else %}No league matches yet{% endif %}</span></a>{% endfor %}</div>
+{% endblock %}

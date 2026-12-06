@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% from 'macros.html' import post_card, csrf, league_rows with context %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="tabs">
+  {% if current_user %}<a class="{{ 'on' if tab == 'following' }}" href="{{ url_for('public.feed', tab='following') }}">Following</a>{% endif %}
+  <a class="{{ 'on' if tab == 'all' }}" href="{{ url_for('public.feed', tab='all') }}">Everyone</a>
+  <a class="{{ 'on' if tab == 'official' }}" href="{{ url_for('public.feed', tab='official') }}">AEESports</a>
+</div>
+{% if current_user %}
+<form class="composer" method="post" action="{{ url_for('social.create_post') }}" enctype="multipart/form-data">{{ csrf() }}
+  <input type="hidden" name="next" value="{{ url_for('public.feed', tab=tab) }}">
+  <textarea name="body" maxlength="500" rows="2" placeholder="What's happening in football?" data-counter="#count"></textarea>
+  <div class="composer-bar"><label class="filebtn">🖼️ Image<input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp"></label><span id="count" class="muted">0/500</span><button class="btn">Post</button></div>
+</form>
+{% else %}
+<div class="panel"><strong>Join the conversation.</strong> <a href="{{ url_for('auth.register') }}">Create an account</a> or <a href="{{ url_for('auth.login') }}">log in</a> to post, like and follow.</div>
+{% endif %}
+{% for p in posts %}{{ post_card(p) }}{% else %}
+<div class="panel muted">{% if tab == 'following' %}Nothing here yet. Follow users, clubs or <a href="{{ url_for('public.profile', username='AEESports') }}">AEESports</a>.{% else %}No posts yet.{% endif %}</div>
+{% endfor %}
+{% if next_before %}<a class="btn ghost more" href="{{ url_for('public.feed', tab=tab, before=next_before) }}">Load more</a>{% endif %}
+{% endblock %}
+{% block aside %}
+<section class="panel"><h3>{{ season.name if season else 'No season' }} · Premier League</h3>
+{% if mini %}{{ league_rows(mini) }}<a href="{{ url_for('public.fixtures') }}">Full table &amp; fixtures →</a>{% else %}<p class="muted">The admin has not set up a season yet.</p>{% endif %}</section>
+{% endblock %}

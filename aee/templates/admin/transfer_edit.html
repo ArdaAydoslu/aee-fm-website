@@ -1,0 +1,17 @@
+{% extends 'admin/base.html' %}{% from 'macros.html' import csrf with context %}
+{% block title %}Edit transfer{% endblock %}
+{% block admin %}
+<h1 class="page-title">Edit transfer</h1>
+<form method="post" enctype="multipart/form-data" class="panel form grid2">{{ csrf() }}
+  <label>Player<input name="player_name" required maxlength="80" value="{{ t.player_name }}"></label>
+  <label>Type<select name="kind"><option {{ 'selected' if t.kind == 'permanent' }}>permanent</option><option {{ 'selected' if t.kind == 'loan' }}>loan</option></select></label>
+  <label>Previous club<input name="from_club_name" required maxlength="80" list="clublist" value="{{ t.from_club_name }}"></label>
+  <label>New club<input name="to_club_name" required maxlength="80" list="clublist" value="{{ t.to_club_name }}"></label>
+  <datalist id="clublist">{% for c in clubs %}<option value="{{ c.name }}">{% endfor %}</datalist>
+  <label>Fee<input name="fee" maxlength="20" value="{{ '' if t.fee_amount is none else t.fee_amount }}"></label>
+  <label>Date<input type="date" name="transfer_date" required value="{{ t.transfer_date }}"></label>
+  <label>Season<select name="season_id"><option value="">—</option>{% for s in seasons %}<option value="{{ s.id }}" {{ 'selected' if s.id == t.season_id }}>{{ s.name }}</option>{% endfor %}</select></label>
+  <label>Data source<select name="source">{% for s in sources %}<option {{ 'selected' if s == t.source }}>{{ s }}</option>{% endfor %}</select></label>
+  <label class="span2">Replace image<input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+  <div class="span2 actions"><button class="btn">Save</button><a class="btn ghost" href="{{ url_for('admin.transfers') }}">Cancel</a></div></form>
+{% endblock %}

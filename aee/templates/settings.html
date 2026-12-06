@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from 'macros.html' import csrf with context %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="panel narrow"><h1>Edit profile</h1>
+<form method="post" enctype="multipart/form-data" class="form">{{ csrf() }}
+  <label>Bio<textarea name="bio" maxlength="160" rows="3">{{ current_user.bio }}</textarea></label>
+  <label>Favourite club<select name="favorite_club_id"><option value="">—</option>{% for c in clubs %}<option value="{{ c.id }}" {{ 'selected' if c.id == current_user.favorite_club_id }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Profile picture<input type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+  <button class="btn">Save</button></form></div>
+{% endblock %}
