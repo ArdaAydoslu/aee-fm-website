@@ -29,12 +29,16 @@ def register():
             error = "Password must be 8–128 characters."
         if not error and pw != pw2:
             error = "Passwords do not match."
+        db = get_db()
+        managed = request.form.get("managed_club_id", "")
+        club_id = int(managed) if managed.isascii() and managed.isdigit() and len(managed) < 10 else None
+        if managed and (not club_id or not db.execute("SELECT 1 FROM clubs WHERE id=?", (club_id,)).fetchone()):
+            error = "Select a valid managed club."
         if not error:
-            db = get_db()
             try:
                 with db:
-                    cur = db.execute("INSERT INTO users (username, email, password_hash) VALUES (?,?,?)",
-                                     (username, email, generate_password_hash(pw)))
+                    cur = db.execute("INSERT INTO users (username, email, password_hash, managed_club_id) VALUES (?,?,?,?)",
+                                     (username, email, generate_password_hash(pw), club_id))
                     official = db.execute("SELECT id FROM users WHERE role = 'official'").fetchone()
                     if official:
                         db.execute("INSERT INTO follows (follower_id, followee_id) VALUES (?,?)", (cur.lastrowid, official["id"]))
@@ -48,7 +52,7 @@ def register():
                 flash("Welcome to AEE!", "ok")
                 return redirect(url_for("public.feed"))
         flash(error, "error")
-    return render_template("auth_register.html")
+    return render_template("auth_register.html", clubs=get_db().execute("SELECT * FROM clubs ORDER BY name").fetchall())
 
 
 @bp.route("/login", methods=["GET", "POST"])

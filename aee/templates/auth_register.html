@@ -7,6 +7,7 @@
   <label>Email<input type="email" name="email" required maxlength="254" autocomplete="email"></label>
   <label>Password<input type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
   <label>Repeat password<input type="password" name="password2" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+<label>Managed team<select name="managed_club_id"><option value="">No team / not a manager</option>{% for c in clubs %}<option value="{{ c.id }}" {% if current_user and current_user.managed_club_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
   <button class="btn">Create account</button>
 </form>
 <p class="muted">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p></div>

@@ -4,9 +4,11 @@
 <section class="panel profile-head">
   {{ avatar(u.username, u.avatar, 'xl') }}
   <div class="grow"><h1>{{ username(u.username, u.role) }}</h1>
+    {% if u.managed_club_name %}<p>Manager · {{ u.managed_club_name }}</p>{% endif %}
     {% if u.bio %}<p>{{ u.bio }}</p>{% endif %}
     <p class="muted">{% if u.club_name %}Supports <a href="{{ url_for('public.club', slug=u.club_slug) }}">{{ u.club_name }}</a> · {% endif %}{{ counts.followers }} followers · {{ counts.following }} following · joined {{ u.created_at|datefmt }}</p></div>
   {% if current_user and current_user.id != u.id %}
+  {% if u.role != "official" %}<a class="btn ghost" href="{{ url_for('messages.thread', uid=u.id) }}">Message</a>{% endif %}
   <form method="post" action="{{ url_for('social.follow', username=u.username) }}">{{ csrf() }}<button class="btn {{ 'ghost' if following }}">{{ 'Following' if following else 'Follow' }}</button></form>
   {% elif current_user %}<a class="btn ghost" href="{{ url_for('social.settings') }}">Edit profile</a>{% endif %}
 </section>

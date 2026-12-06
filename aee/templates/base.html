@@ -20,6 +20,7 @@
     <a href="{{ url_for('public.profile', username='AEESports') }}">📷 <b>AEESports</b></a>
     {% if current_user %}
       <a href="{{ url_for('public.profile', username=current_user.username) }}">👤 <b>Profile</b></a>
+      <a href="{{ url_for('messages.inbox') }}">✉️ <b>Messages</b></a>
       <a href="{{ url_for('social.settings') }}">⚙️ <b>Settings</b></a>
       {% if current_user.role == 'admin' %}<a class="admin-link" href="{{ url_for('admin.dashboard') }}">🔒 <b>Admin</b></a>{% endif %}
       <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="linklike">⎋ <b>Log out ({{ current_user.username }})</b></button></form>

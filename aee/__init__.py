@@ -43,8 +43,8 @@ def create_app(config=None):
     dbm.migrate(app.config["DATABASE"])
     app.teardown_appcontext(dbm.close_db)
 
-    from .blueprints import admin, auth, public, social
-    for bp in (public.bp, auth.bp, social.bp, admin.bp):
+    from .blueprints import admin, auth, public, social, messages
+    for bp in (public.bp, auth.bp, social.bp, admin.bp, messages.bp):
         app.register_blueprint(bp)
 
     @app.before_request

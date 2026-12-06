@@ -5,6 +5,7 @@
 <form method="post" enctype="multipart/form-data" class="form">{{ csrf() }}
   <label>Bio<textarea name="bio" maxlength="160" rows="3">{{ current_user.bio }}</textarea></label>
   <label>Favourite club<select name="favorite_club_id"><option value="">—</option>{% for c in clubs %}<option value="{{ c.id }}" {{ 'selected' if c.id == current_user.favorite_club_id }}>{{ c.name }}</option>{% endfor %}</select></label>
+<label>Managed team<select name="managed_club_id"><option value="">No team / not a manager</option>{% for c in clubs %}<option value="{{ c.id }}" {% if current_user and current_user.managed_club_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
   <label>Profile picture<input type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp"></label>
   <button class="btn">Save</button></form></div>
 {% endblock %}

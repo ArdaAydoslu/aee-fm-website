@@ -43,7 +43,7 @@ def post_detail(post_id):
 @bp.route("/u/<username>")
 def profile(username):
     db = get_db()
-    u = db.execute("SELECT u.*, c.name AS club_name, c.slug AS club_slug FROM users u LEFT JOIN clubs c ON c.id = u.favorite_club_id "
+    u = db.execute("SELECT u.*, c.name AS club_name, c.slug AS club_slug, (SELECT name FROM clubs WHERE id=u.managed_club_id) AS managed_club_name FROM users u LEFT JOIN clubs c ON c.id = u.favorite_club_id "
                    "WHERE u.username = ? AND u.is_active = 1 AND u.role != 'admin'", (username,)).fetchone()
     if u is None:
         abort(404)

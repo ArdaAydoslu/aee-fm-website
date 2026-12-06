@@ -586,3 +586,45 @@ def user_toggle(uid):
 def activity():
     rows = get_db().execute("SELECT a.*, u.username FROM activity_log a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 300").fetchall()
     return render_template("admin/activity.html", rows=rows)
+
+
+@bp.route('/fm-updates', methods=['GET','POST'])
+def fm_updates():
+    db = get_db()
+    seasons = db.execute('SELECT * FROM seasons ORDER BY is_active DESC,id DESC').fetchall()
+    if request.method == 'POST':
+        try:
+            sid = request.form.get('season_id', type=int)
+            f = request.files.get('file')
+            if not f or not f.filename:
+                raise ValidationError('Choose a CSV file.')
+            rows = REGISTRY['csv'].parse(f.read(1_000_001))
+            clean_rows, seen = [], set()
+            for line, data in rows:
+                try:
+                    c = validate_fixture(db, sid, {**data, 'source':'fm_export'})
+                    key = (sid,c['competition_id'],c['home_club_id'],c['away_club_id'],c['match_date'])
+                    if key in seen:
+                        raise ValidationError('Duplicate fixture in file.')
+                    seen.add(key)
+                    clean_rows.append((key,c))
+                except ValidationError as e:
+                    raise ValidationError(f'Row {line}: {e}')
+            created = updated = skipped = 0
+            with db:
+                for key,c in clean_rows:
+                    old = db.execute('SELECT * FROM fixtures WHERE season_id=? AND competition_id=? AND home_club_id=? AND away_club_id=? AND match_date=?',key).fetchone()
+                    if not old:
+                        insert_fixture(db,c,g.user['id']); created += 1
+                    elif old['status']=='played' and c['status']!='played':
+                        skipped += 1
+                    elif all(old[k]==c[k] for k in ('status','home_score','away_score','round_label','source')):
+                        skipped += 1
+                    else:
+                        update_fixture(db,old['id'],c); updated += 1
+                audit(db,g.user['id'],'import','fixtures',sid,f'FM update: {created} new, {updated} updated, {skipped} skipped')
+            flash(f'{created} new, {updated} updated, {skipped} unchanged/protected.', 'ok')
+        except (ValidationError, ImportFormatError, sqlite3.IntegrityError) as e:
+            flash(f'Nothing imported: {e}', 'error')
+        return redirect(url_for('admin.fm_updates'))
+    return render_template('admin/fm_updates.html', seasons=seasons)
