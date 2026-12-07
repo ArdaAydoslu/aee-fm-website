@@ -1,0 +1,39 @@
+{% from 'macros.html' import csrf with context %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}AEE{% endblock %} · Advanced European Entertainment</title>
+<link rel="icon" href="{{ url_for('static', filename='img/badge.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Main">
+    <a class="logo" href="{{ url_for('public.feed') }}"><span>AEE</span></a>
+    <a href="{{ url_for('public.feed') }}" class="{{ 'active' if request.endpoint == 'public.feed' }}">🏠 <b>Home</b></a>
+    <a href="{{ url_for('public.fixtures') }}" class="{{ 'active' if request.endpoint == 'public.fixtures' }}">📊 <b>Table &amp; fixtures</b></a>
+    <a href="{{ url_for('public.clubs') }}" class="{{ 'active' if request.endpoint in ('public.clubs','public.club') }}">🛡️ <b>Clubs</b></a>
+    <a href="{{ url_for('public.transfers') }}" class="{{ 'active' if request.endpoint == 'public.transfers' }}">🔁 <b>Transfers</b></a>
+    <a href="{{ url_for('public.profile', username='AEESports') }}">📷 <b>AEESports</b></a>
+    {% if current_user %}
+      <a href="{{ url_for('public.profile', username=current_user.username) }}">👤 <b>Profile</b></a>
+      <a href="{{ url_for('social.settings') }}">⚙️ <b>Settings</b></a>
+      {% if current_user.role == 'admin' %}<a class="admin-link" href="{{ url_for('admin.dashboard') }}">🔒 <b>Admin</b></a>{% endif %}
+      <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="linklike">⎋ <b>Log out ({{ current_user.username }})</b></button></form>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}">🔑 <b>Log in</b></a>
+      <a class="cta" href="{{ url_for('auth.register') }}">Join AEE</a>
+    {% endif %}
+  </nav>
+  <main class="center">
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ m }}</div>{% endfor %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <aside class="right">{% block aside %}{% endblock %}<p class="foot muted">© {{ year }} AEE · career data is entered manually by the admin and is independent of real-world results.</p></aside>
+</div>
+<script defer src="{{ url_for('static', filename='js/club-crests.js', v='restore1') }}"></script>
+</body>
+</html>
