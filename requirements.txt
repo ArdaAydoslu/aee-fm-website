@@ -1,6 +1,3 @@
 Flask>=3.0
-<<<<<<< HEAD
-gunicorn 
-=======
 gunicorn
->>>>>>> 746c180540c7a10d4d3b2fe45bebf5644fe9c407
+psycopg[binary]>=3.2,<4

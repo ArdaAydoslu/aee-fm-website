@@ -9,6 +9,7 @@ from werkzeug.security import generate_password_hash
 
 from . import db as dbm
 from . import security
+from .crests import catalog_crest_url
 from .services.common import ValidationError, audit, fmt_fee, username_problem, EMAIL_RE
 from .services.derbies import derbies as derbies_service
 
@@ -82,6 +83,7 @@ def create_app(config=None):
             return v or ""
 
     app.add_template_filter(fmt_fee, "fee")
+    app.add_template_global(catalog_crest_url, "catalog_crest_url")
 
     for code, title in ((400, "Bad request"), (403, "Not allowed"), (404, "Page not found"), (413, "File too large"), (429, "Too many attempts")):
         def handler(e, code=code, title=title):
