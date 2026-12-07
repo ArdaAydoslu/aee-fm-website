@@ -42,7 +42,10 @@ def validate_transfer(db, data):
     season_id = int(season_id) if str(season_id or "").isdigit() else None
     if season_id and not db.execute("SELECT 1 FROM seasons WHERE id = ?", (season_id,)).fetchone():
         raise ValidationError("Season not found.")
-    return dict(player_name=player, from_club_name=from_name, to_club_name=to_name,
+    status = data.get("transfer_status") or "official"
+    if status not in ("rumor", "talks", "agreed", "official", "failed"):
+        raise ValidationError("Invalid transfer status.")
+    return dict(transfer_status=status, player_name=player, from_club_name=from_name, to_club_name=to_name,
                 from_club_id=fc["id"] if fc else None, to_club_id=tc["id"] if tc else None,
                 fee_amount=parse_fee(data.get("fee")), kind=kind,
                 transfer_date=parse_date(data.get("transfer_date"), "Transfer date"),
@@ -53,8 +56,8 @@ def insert_transfer(db, clean, image, actor_id):
     try:
         cur = db.execute(
             "INSERT INTO transfers (season_id, player_name, from_club_name, to_club_name, from_club_id, to_club_id,"
-            " fee_amount, kind, transfer_date, image, source, created_by) VALUES (:season_id,:player_name,:from_club_name,"
-            ":to_club_name,:from_club_id,:to_club_id,:fee_amount,:kind,:transfer_date,:image,:source,:actor)",
+            " fee_amount, kind, transfer_date, image, source, created_by, transfer_status) VALUES (:season_id,:player_name,:from_club_name,"
+            ":to_club_name,:from_club_id,:to_club_id,:fee_amount,:kind,:transfer_date,:image,:source,:actor,:transfer_status)",
             {**clean, "image": image, "actor": actor_id})
     except sqlite3.IntegrityError:
         raise ValidationError("This transfer has already been entered (same player, clubs, date and type).")
@@ -66,7 +69,7 @@ def update_transfer(db, tid, clean, image):
         db.execute(
             "UPDATE transfers SET season_id=:season_id, player_name=:player_name, from_club_name=:from_club_name,"
             " to_club_name=:to_club_name, from_club_id=:from_club_id, to_club_id=:to_club_id, fee_amount=:fee_amount,"
-            " kind=:kind, transfer_date=:transfer_date, image=:image, source=:source WHERE id=:id",
+            " kind=:kind, transfer_date=:transfer_date, image=:image, source=:source, transfer_status=:transfer_status WHERE id=:id",
             {**clean, "image": image, "id": tid})
     except sqlite3.IntegrityError:
         raise ValidationError("Another identical transfer already exists.")

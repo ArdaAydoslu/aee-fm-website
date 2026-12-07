@@ -1,7 +1,7 @@
 {% extends 'admin/base.html' %}{% from 'macros.html' import csrf, post_card with context %}
-{% block title %}AEESports publisher{% endblock %}
+{% block title %}AEESports Studio{% endblock %}
 {% block admin %}
-<h1 class="page-title">AEESports publisher{% if existing %} · editing #{{ existing.id }}{% endif %}</h1>
+<h1 class="page-title">AEESports Studio{% if existing %} · editing #{{ existing.id }}{% endif %}</h1>
 <p class="muted">Nothing is ever published automatically. Every post is written or approved here by the administrator.</p>
 <form method="post" enctype="multipart/form-data" class="panel form" id="publisher">{{ csrf() }}
   {% if existing %}<input type="hidden" name="post" value="{{ existing.id }}">{% endif %}
@@ -10,6 +10,7 @@
   <label data-for="match">Match<select name="fixture_id" id="fixture"><option value="">— choose a played match —</option>{% for f in fixtures %}<option value="{{ f.id }}" data-suggest="{{ fx_text[f.id] }}" {{ 'selected' if form.fixture_id == f.id }}>{{ f.match_date }} · {{ f.home_name }} {{ f.home_score }}–{{ f.away_score }} {{ f.away_name }} ({{ f.competition }})</option>{% endfor %}</select></label>
   <label data-for="transfer">Transfer<select name="transfer_id" id="transfer"><option value="">— choose a transfer —</option>{% for t in transfers %}<option value="{{ t.id }}" data-suggest="{{ tr_text[t.id] }}" {{ 'selected' if form.transfer_id == t.id }}>{{ t.transfer_date }} · {{ t.player_name }}: {{ t.from_club_name }} → {{ t.to_club_name }}</option>{% endfor %}</select></label>
   <label>Related club (optional)<select name="club_id"><option value="">—</option>{% for c in clubs %}<option value="{{ c.id }}" {{ 'selected' if form.club_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <fieldset><legend>Hazır Türkçe haber şablonları</legend><label>Şablon<select id="news-template"><option value="breaking">Son dakika</option><option value="official">Resmî transfer</option><option value="rumor">Transfer söylentisi</option><option value="injury">Sakatlık</option><option value="match">Maç sonucu</option><option value="champion">Şampiyonluk</option><option value="press">Basın açıklaması</option><option value="exclusive">Özel haber</option></select></label><label>Oyuncu / takım<input id="news-subject" maxlength="100"></label><label>Detaylar<input id="news-details" maxlength="700" placeholder="Takım, ücret, skor veya açıklama"></label><button type="button" class="btn ghost" id="news-generate">Şablon oluştur</button></fieldset>
   <label>Text<textarea name="body" id="body" rows="7" maxlength="1000" required>{{ form.body }}</textarea><small>Choosing a match or transfer fills in a draft from the stored data. Edit it freely.</small></label>
   <label>Image (optional)<input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp"></label>
   {% if form.image %}<label class="check"><input type="checkbox" name="remove_image"> Remove current image</label>{% endif %}

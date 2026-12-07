@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash
 from . import db as dbm
 from . import security
 from .services.common import ValidationError, audit, fmt_fee, username_problem, EMAIL_RE
+from .services.derbies import derbies as derbies_service
 
 
 def _persisted_secret(app):
@@ -42,8 +43,8 @@ def create_app(config=None):
     dbm.migrate(app.config["DATABASE"])
     app.teardown_appcontext(dbm.close_db)
 
-    from .blueprints import admin, auth, public, social
-    for bp in (public.bp, auth.bp, social.bp, admin.bp):
+    from .blueprints import admin, auth, public, social, messages
+    for bp in (public.bp, auth.bp, social.bp, admin.bp, messages.bp):
         app.register_blueprint(bp)
 
     @app.before_request
@@ -62,7 +63,9 @@ def create_app(config=None):
 
     @app.context_processor
     def inject():
-        return dict(csrf_token=security.csrf_token, current_user=g.get("user"), year=date.today().year)
+        # derbies is a callable so the two small queries only run on pages that actually render the panel
+        return dict(csrf_token=security.csrf_token, current_user=g.get("user"), year=date.today().year,
+                    derbies=lambda: derbies_service(dbm.get_db()))
 
     @app.template_filter("datefmt")
     def datefmt(v):
@@ -113,5 +116,19 @@ def create_app(config=None):
         finally:
             db.close()
         click.echo("Administrator created.")
+
+    @app.cli.command("seed-premier-league")
+    @click.option("--season", default="2025/26", show_default=True, help="Season name (created if missing).")
+    def seed_premier_league_cmd(season):
+        """Add the 17 other Premier League clubs and import the 380 fixtures of the FM26 save (216 played, 164 to play)."""
+        from .seed import seed_premier_league
+        db = dbm.connect(app.config["DATABASE"])
+        try:
+            added, created, skipped = seed_premier_league(db, season)
+        except ValidationError as e:
+            raise click.ClickException(str(e))
+        finally:
+            db.close()
+        click.echo(f"Done: {added} clubs added, {created} fixtures imported, {skipped} already present.")
 
     return app

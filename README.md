@@ -19,6 +19,11 @@ Tests: `python -m unittest discover -s tests`.
 - AEESports: one official account with a custom blue camera badge (`role='official'`, no usable password, cannot log in). Only the admin can publish for it, every post needs the "verified" confirmation, nothing is automatic, drafts are private, one post per match/transfer.
 - Data provenance on fixtures and transfers: `manual_admin`, `fm_export`, `simulated`. Simulated rows are visible only in the admin area, never count in tables/stats and cannot be published.
 
+## FM26 Premier League season
+`flask --app aee seed-premier-league` adds the 17 other Premier League clubs, creates the season `2025/26` and imports all 380 fixtures of the FM26 save from `aee/data/fm26_2025_26_fixtures.csv` (216 played with scores, 164 still to play, provenance `fm_export`). The season becomes the active one if the current active season has no fixtures. Re-running is safe. The computed league table matches the one stored in the save. To update results later, export again and import the new CSV, or enter results under Admin → Results.
+
+The right-hand column on every public page shows the latest played matches between Arsenal, Liverpool and Manchester United (all seasons and competitions; simulated rows never show) and the next unplayed ones of the active season.
+
 ## Future FM26 integration
 `aee/importers/` is the plug-in point: implement `FixtureImporter.parse()` (returns plain rows) and `@register` it; rows run through the same validation, duplicate detection and all-or-nothing import as the CSV importer. Proprietary `.fm` saves are not parsed.
 

@@ -2,9 +2,9 @@
 
 {% macro badge() %}<svg class="badge" viewBox="0 0 24 24" role="img" aria-label="Verified AEESports account"><title>Official AEESports account</title><rect x="1" y="1" width="22" height="22" rx="7" fill="#2f9bff"/><path d="M6.5 8.5h2.2l1-1.6h4.6l1 1.6h2.2c.8 0 1.5.7 1.5 1.5v6c0 .8-.7 1.5-1.5 1.5h-11c-.8 0-1.5-.7-1.5-1.5v-6c0-.8.7-1.5 1.5-1.5z" fill="#fff"/><circle cx="12" cy="13" r="3" fill="#2f9bff"/><circle cx="12" cy="13" r="1.3" fill="#fff"/></svg>{% endmacro %}
 
-{% macro crest(img, color, short, cls='') %}{% if img %}<img class="crest {{ cls }}" src="{{ url_for('public.media', name=img) }}" alt="{{ short }} crest">{% else %}<svg class="crest {{ cls }}" viewBox="0 0 40 40" role="img" aria-label="{{ short }}"><path d="M20 2 36 7v13c0 9-6.5 15.5-16 18C10.5 35.500 4 29 4 20V7z" fill="{{ color }}"/><text x="20" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Inter,Arial,sans-serif">{{ short }}</text></svg>{% endif %}{% endmacro %}
+{% macro crest(img, color, short, cls='') %}{% if img and img.startswith("catalog:") %}<img class="crest {{ cls }}" data-catalog-crest="{{ img[8:] }}" src="{{ url_for('static', filename='img/club-placeholder.svg') }}" alt="{{ short }} crest">{% elif img %}<img class="crest {{ cls }}" src="{{ url_for('public.media', name=img) }}" alt="{{ short }} crest">{% else %}<svg class="crest {{ cls }}" viewBox="0 0 40 40" role="img" aria-label="{{ short }}"><path d="M20 2 36 7v13c0 9-6.5 15.5-16 18C10.5 35.500 4 29 4 20V7z" fill="{{ color }}"/><text x="20" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Inter,Arial,sans-serif">{{ short }}</text></svg>{% endif %}{% endmacro %}
 
-{% macro avatar(username, img, cls='') %}{% if img %}<img class="avatar {{ cls }}" src="{{ url_for('public.media', name=img) }}" alt="">{% else %}<span class="avatar {{ cls }}" aria-hidden="true">{{ username[:1]|upper }}</span>{% endif %}{% endmacro %}
+{% macro avatar(username, img, cls='') %}{% if username|lower == 'aeesports' %}<img class="avatar {{ cls }}" src="{{ url_for('static', filename='img/aeesports.png') }}" alt="AEESports">{% elif img %}<img class="avatar {{ cls }}" src="{{ url_for('public.media', name=img) }}" alt="">{% else %}<span class="avatar {{ cls }}" aria-hidden="true">{{ username[:1]|upper }}</span>{% endif %}{% endmacro %}
 
 {% macro username(name, role) %}<span class="uname">{{ name }}{% if role == 'official' %}{{ badge() }}{% endif %}</span>{% endmacro %}
 
@@ -24,7 +24,7 @@
 
 {% macro transfer_card(t) %}
 <div class="transfer-card">
-  <div class="tc-head"><span class="tag tag-transfer">{{ 'LOAN' if t.kind == 'loan' else 'TRANSFER' }}</span><span>{{ t.transfer_date|datefmt }}</span></div>
+  <div class="tc-head"><span class="tag tag-transfer">{{ 'LOAN' if t.kind == 'loan' else 'TRANSFER' }}</span><span>{{ {"rumor":"Söylenti","talks":"Görüşmeler","agreed":"Anlaşma sağlandı","official":"Resmî","failed":"İptal"}.get(t.transfer_status,"Resmî") }} · {{ t.transfer_date|datefmt }}</span></div>
   {% if t.image %}<img class="tc-img" src="{{ url_for('public.media', name=t.image) }}" alt="{{ t.player_name }}">{% endif %}
   <div class="tc-player">{{ t.player_name }}</div>
   <div class="tc-move">
@@ -52,13 +52,16 @@
     {% else %}
       {{ post_body(p) }}
     {% endif %}
+    {% if not preview and p.repost_of_id and current_user and (current_user.role == 'admin' or current_user.id == p.author_id) %}
+    <footer class="post-actions"><form method="post" action="{{ url_for('social.delete_post', post_id=p.id) }}" data-confirm="Delete this post?">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act danger">Delete</button></form></footer>
+    {% endif %}
     {% if not preview and not p.repost_of_id %}
     <footer class="post-actions">
       <a class="act" href="{{ url_for('public.post_detail', post_id=p.id) }}">💬 {{ p.comments }}</a>
       {% if current_user %}
       <form method="post" action="{{ url_for('social.share', post_id=p.id) }}">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act{% if p.reposted %} on{% endif %}" title="Share to your profile">↻ {{ p.reposts }}</button></form>
       <form method="post" action="{{ url_for('social.like', post_id=p.id) }}" data-like>{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act{% if p.liked %} on{% endif %}" aria-label="Like">♥ <span>{{ p.likes }}</span></button></form>
-      {% if current_user.id == p.author_id or (current_user.role == 'admin' and p.kind == 'text') %}
+      {% if current_user.role == 'admin' or (current_user.id == p.author_id and p.kind == 'text') %}
       <form method="post" action="{{ url_for('social.delete_post', post_id=p.id) }}" data-confirm="Delete this post?">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><button class="act danger">Delete</button></form>
       {% endif %}
       {% else %}
@@ -89,6 +92,27 @@
       <td class="hide-sm">{% for x in r.form %}<span class="form f{{ x }}">{{ x }}</span>{% endfor %}</td>
     </tr>{% endfor %}
   </tbody></table></div>
+{% endmacro %}
+
+{% macro derby_row(f) %}
+<div class="dv-row">
+  <div class="dv-meta">{{ f.competition }}{% if f.round_label %} · {{ f.round_label }}{% endif %} · {{ f.match_date|datefmt }}{% if f.status == 'played' %} · {{ f.season }}{% endif %}</div>
+  <div class="dv-line">
+    <a class="dv-team" href="{{ url_for('public.club', slug=f.home_slug) }}">{{ crest(f.home_crest, f.home_color, f.home_short, 'sm') }}<span>{{ f.home_short }}</span></a>
+    <strong class="dv-score">{% if f.status == 'played' %}{{ f.home_score }} – {{ f.away_score }}{% else %}v{% endif %}</strong>
+    <a class="dv-team away" href="{{ url_for('public.club', slug=f.away_slug) }}"><span>{{ f.away_short }}</span>{{ crest(f.away_crest, f.away_color, f.away_short, 'sm') }}</a>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro derby_panel(d) %}
+{% if d.results or d.upcoming %}
+<section class="panel derbies"><h3>Arsenal · Liverpool · Man Utd</h3>
+  <h4>Latest derbies</h4>
+  {% for f in d.results %}{{ derby_row(f) }}{% else %}<p class="muted small">No derby has been played yet.</p>{% endfor %}
+  {% if d.upcoming %}<h4>Next</h4>{% for f in d.upcoming %}{{ derby_row(f) }}{% endfor %}{% endif %}
+</section>
+{% endif %}
 {% endmacro %}
 
 {% macro fixture_rows(rows) %}

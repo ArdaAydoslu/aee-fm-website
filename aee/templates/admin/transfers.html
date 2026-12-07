@@ -8,6 +8,7 @@
   <label>Previous club<input name="from_club_name" required maxlength="80" list="clublist"></label>
   <label>New club<input name="to_club_name" required maxlength="80" list="clublist"></label>
   <datalist id="clublist">{% for c in clubs %}<option value="{{ c.name }}">{% endfor %}</datalist>
+  <label>Durum<select name="transfer_status">{% for key,label in [('rumor','Söylenti'),('talks','Görüşmeler'),('agreed','Anlaşma sağlandı'),('official','Resmî'),('failed','İptal')] %}<option value="{{ key }}" {{ 'selected' if (t.transfer_status if t is defined else 'rumor') == key }}>{{ label }}</option>{% endfor %}</select></label>
   <label>Fee<input name="fee" placeholder="85m, 500k, free — blank if unknown" maxlength="20"></label>
   <label>Date<input type="date" name="transfer_date" required></label>
   <label>Season<select name="season_id"><option value="">—</option>{% for s in seasons %}<option value="{{ s.id }}" {{ 'selected' if active and s.id == active.id }}>{{ s.name }}</option>{% endfor %}</select></label>

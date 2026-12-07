@@ -76,6 +76,22 @@ def comment(post_id):
     return redirect(url_for("public.post_detail", post_id=post_id))
 
 
+@bp.route("/comment/<int:comment_id>/delete", methods=["POST"])
+@login_required
+def delete_comment(comment_id):
+    db = get_db()
+    c = db.execute("SELECT * FROM comments WHERE id=?", (comment_id,)).fetchone()
+    if c is None:
+        abort(404)
+    if g.user["role"] != "admin" and c["author_id"] != g.user["id"]:
+        abort(403)
+    with db:
+        db.execute("DELETE FROM comments WHERE id=?", (comment_id,))
+        if g.user["role"] == "admin":
+            audit(db, g.user["id"], "delete", "comment", comment_id, "removed by admin")
+    return redirect(url_for("public.post_detail", post_id=c["post_id"]))
+
+
 @bp.route("/post/<int:post_id>/share", methods=["POST"])
 @login_required
 def share(post_id):
@@ -158,12 +174,16 @@ def settings():
             club_id = int(club) if club.isdigit() else None
             if club_id and not db.execute("SELECT 1 FROM clubs WHERE id=?", (club_id,)).fetchone():
                 raise ValidationError("Unknown club.")
+            managed = request.form.get("managed_club_id", "")
+            manager_id = int(managed) if managed.isascii() and managed.isdigit() and len(managed) < 10 else None
+            if managed and (not manager_id or not db.execute("SELECT 1 FROM clubs WHERE id=?", (manager_id,)).fetchone()):
+                raise ValidationError("Unknown managed club.")
             avatar = g.user["avatar"]
             f = request.files.get("avatar")
             if f and f.filename:
                 avatar = save_image(f, "avatars")
             with db:
-                db.execute("UPDATE users SET bio=?, favorite_club_id=?, avatar=? WHERE id=?", (bio, club_id, avatar, g.user["id"]))
+                db.execute("UPDATE users SET bio=?, favorite_club_id=?, avatar=?, managed_club_id=? WHERE id=?", (bio, club_id, avatar, manager_id, g.user["id"]))
             flash("Profile updated.", "ok")
             return redirect(url_for("public.profile", username=g.user["username"]))
         except (ValidationError, UploadError) as e:

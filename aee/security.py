@@ -80,7 +80,7 @@ def apply_headers(resp):
     resp.headers.setdefault("Referrer-Policy", "same-origin")
     resp.headers.setdefault(
         "Content-Security-Policy",
-        "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+        "default-src 'self'; img-src 'self' data: https://a.espncdn.com; connect-src 'self' https://site.api.espn.com; style-src 'self'; script-src 'self'; "
         "frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
     )
     if request.endpoint and not request.endpoint.endswith("media") and (g.get("user") is not None):

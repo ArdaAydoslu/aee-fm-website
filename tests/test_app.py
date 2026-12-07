@@ -301,5 +301,62 @@ class SocialAndUploadTests(Base):
         self.assertIn(b"&lt;b&gt;bold", page); self.assertIn(b"Liverpool", page)
 
 
+class DerbyAndSeedTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.a = self.admin()
+        self.sid = self.season(self.a)
+
+    def test_derby_panel_lists_played_derbies_only_between_the_three(self):
+        self.fixture(self.a, self.sid, "arsenal", "liverpool", "2026-08-15")
+        self.fixture(self.a, self.sid, "liverpool", "manchester-united", "2026-08-22")
+        fx = {r["match_date"]: r["id"] for r in self.q("SELECT id, match_date FROM fixtures")}
+        page = self.client().get("/").data
+        self.assertIn(b"No derby has been played yet", page)  # nothing played: only the "Next" list
+        self.assertIn(b"Next", page)
+        self.post(self.a, f"/admin/fixtures/{fx['2026-08-15']}/result", {"home_score": "3", "away_score": "1", "match_date": "2026-08-15", "status": "played"})
+        page = self.client().get("/").data
+        self.assertIn(b"Latest derbies", page); self.assertIn("3 – 1".encode(), page)
+        self.assertNotIn(b"No derby has been played yet", page)
+        self.assertIn("3 – 1".encode(), self.client().get("/clubs").data)  # panel is on every public page
+        self.assertNotIn(b"dv-row", self.a.get("/admin/").data)  # but not in the admin area
+
+    def test_derby_panel_ignores_simulated_and_hides_when_empty(self):
+        self.assertNotIn(b'class="panel derbies"', self.client().get("/").data)
+        self.fixture(self.a, self.sid, "arsenal", "liverpool", "2026-08-15", status="played", hs="9", as_="0", source="simulated")
+        self.assertNotIn(b'class="panel derbies"', self.client().get("/").data)
+
+    def test_seed_premier_league_is_complete_and_repeatable(self):
+        import csv
+        from aee.seed import seed_premier_league, CSV_PATH
+        db = connect(self.app.config["DATABASE"])
+        try:
+            self.assertEqual(seed_premier_league(db), (17, 380, 0))
+            self.assertEqual(seed_premier_league(db), (0, 0, 380))  # second run changes nothing
+        finally:
+            db.close()
+        self.assertEqual(self.q("SELECT COUNT(*) c FROM clubs")[0]["c"], 20)
+        self.assertEqual(self.q("SELECT name FROM seasons WHERE is_active=1")[0]["name"], "2025/26")
+        sid = self.q("SELECT id FROM seasons WHERE name='2025/26'")[0]["id"]
+        self.assertEqual(self.q("SELECT COUNT(*) c FROM season_clubs WHERE season_id=?", sid)[0]["c"], 20)
+        self.assertEqual(self.q("SELECT COUNT(*) c FROM fixtures WHERE status='played' AND source='fm_export'")[0]["c"], 216)
+        self.assertEqual(self.q("SELECT COUNT(*) c FROM fixtures WHERE status='scheduled'")[0]["c"], 164)
+        for r in self.q("SELECT c.name, (SELECT COUNT(*) FROM fixtures f WHERE f.home_club_id=c.id) h,"
+                        " (SELECT COUNT(*) FROM fixtures f WHERE f.away_club_id=c.id) a FROM clubs c"):
+            self.assertEqual((r["h"], r["a"]), (19, 19), r["name"])
+        with open(CSV_PATH, encoding="utf-8") as fh:
+            self.assertEqual(len(list(csv.DictReader(fh))), 380)
+        from aee.services.standings import league_table
+        db = connect(self.app.config["DATABASE"])
+        try:
+            top = league_table(db, sid, 1)[0]
+        finally:
+            db.close()
+        self.assertEqual((top["club"]["name"], top["played"], top["points"], top["gf"], top["ga"]), ("Arsenal", 22, 57, 55, 12))  # same as the game's table
+        page = self.client().get("/").data
+        self.assertIn("3 – 2".encode(), page)  # Man Utd 3-2 Liverpool, played in the save
+        self.assertIn(b"Latest derbies", page)
+
+
 if __name__ == "__main__":
     unittest.main()

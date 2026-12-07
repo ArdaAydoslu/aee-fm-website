@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 <nav class="subnav" aria-label="Admin">
-  {% for ep, label in [('admin.dashboard','Overview'),('admin.seasons','Seasons'),('admin.fixtures','Fixtures'),('admin.results','Results'),('admin.teams','Teams'),('admin.transfers','Transfers'),('admin.publish','Publish'),('admin.news','News'),('admin.users','Users'),('admin.activity','Activity')] %}
+  {% for ep, label in [('admin.dashboard','Overview'),('admin.seasons','Seasons'),('admin.fixtures','Fixtures'),('admin.fm_updates','FM Updates'),('admin.results','Results'),('admin.teams','Teams'),('admin.transfers','Transfers'),('admin.publish','AEESports Studio'),('admin.news','News'),('admin.users','Users'),('admin.activity','Activity')] %}
   <a class="{{ 'on' if request.endpoint == ep }}" href="{{ url_for(ep) }}">{{ label }}</a>{% endfor %}
 </nav>
 {% block admin %}{% endblock %}
