@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% from 'macros.html' import csrf with context %}
+{% block title %}Messages{% endblock %}{% block content %}
+<section class="panel"><h1>Messages</h1>{% if other %}<a href="{{ url_for('messages.inbox') }}">← All users</a><h2>{{ other.username }}</h2>
+<div class="dm-list">{% for m in messages %}<div class="dm-bubble {{ 'mine' if m.sender_id == current_user.id }}"><strong>{{ 'You' if m.sender_id == current_user.id else other.username }}</strong><p>{{ m.body }}</p><small>{{ m.created_at|dt }}</small></div>{% else %}<p>No messages yet.</p>{% endfor %}</div>
+<form method="post" class="form">{{ csrf() }}<textarea name="body" required maxlength="2000" placeholder="Write a message"></textarea><button class="btn">Send</button></form>
+{% else %}<p>Select a user to start or continue a private conversation.</p>{% for u in users %}<p><a href="{{ url_for('messages.thread',uid=u.id) }}">{{ u.username }}</a></p>{% else %}<p>No other users yet.</p>{% endfor %}{% endif %}</section>{% endblock %}
