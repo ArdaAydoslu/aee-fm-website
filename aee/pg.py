@@ -4,6 +4,19 @@ import sqlite3
 import psycopg
 from psycopg.rows import dict_row
 
+from psycopg_pool import ConnectionPool
+from functools import lru_cache
+
+@lru_cache(maxsize=1)
+def get_pool(url):
+    return ConnectionPool(
+        conninfo=url,
+        min_size=1,
+        max_size=5,
+        kwargs={"row_factory": dict_row},
+        open=True
+    )
+
 class Row(dict):
     def __getitem__(self, key):
         return list(self.values())[key] if isinstance(key, int) else super().__getitem__(key)
@@ -38,7 +51,8 @@ def translate(sql):
 
 class Connection:
     def __init__(self, url):
-        self.raw = psycopg.connect(url, row_factory=dict_row)
+        self.pool = get_pool(url)
+     self.raw = self.pool.getconn()
     def execute(self, sql, params=None):
         sql = translate(sql)
         match = re.match(r'\s*INSERT INTO\s+(\w+)',sql,re.I)
@@ -58,7 +72,8 @@ class Connection:
         for p in params: self.execute(sql,p)
     def commit(self): self.raw.commit()
     def rollback(self): self.raw.rollback()
-    def close(self): self.raw.close()
+    def close(self):
+    self.pool.putconn(self.raw)
     def __enter__(self): return self
     def __exit__(self,t,v,tb):
         if t: self.rollback()
