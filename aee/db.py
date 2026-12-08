@@ -7,6 +7,9 @@ MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
 
 
 def connect(path):
+    if str(path).startswith(("postgresql://", "postgres://")):
+        from .pg import Connection
+        return Connection(path)
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
@@ -27,7 +30,9 @@ def close_db(_exc=None):
 
 
 def migrate(path):
-    """Apply pending SQL migrations in filename order (each file is one transaction)."""
+    if str(path).startswith(("postgresql://", "postgres://")):
+        from .pg import migrate as pg_migrate
+        return pg_migrate(path, MIGRATIONS)
     conn = connect(path)
     try:
         conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))")
