@@ -28,7 +28,7 @@ def create_app(config=None):
     app = Flask(__name__, instance_relative_config=True)
     os.makedirs(app.instance_path, exist_ok=True)
     app.config.update(
-        DATABASE=os.path.join(app.instance_path, "aee.sqlite3"),
+        DATABASE=os.environ.get("DATABASE_URL") or os.path.join(app.instance_path, "aee.sqlite3"),
         UPLOAD_DIR=os.path.join(app.instance_path, "uploads"),
         MAX_CONTENT_LENGTH=8 * 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
