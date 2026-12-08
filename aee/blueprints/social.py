@@ -136,7 +136,7 @@ def delete_post(post_id):
 @login_required
 def follow(username):
     db = get_db()
-    u = db.execute("SELECT id FROM users WHERE username = ? AND is_active = 1 AND role != 'admin'", (username,)).fetchone()
+    u = db.execute("SELECT id FROM users WHERE username = ? AND is_active = 1", (username,)).fetchone()
     if u is None:
         abort(404)
     if u["id"] == g.user["id"]:
