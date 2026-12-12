@@ -1,6 +1,9 @@
+
 import hmac
 import secrets
 import time
+import os
+import re
 from functools import wraps
 
 from flask import abort, current_app, g, redirect, request, session, url_for
@@ -32,7 +35,6 @@ def login_required(view):
 
 
 def admin_required(view):
-    """Enforced on the backend for every admin route; hiding links is not security."""
     @wraps(view)
     def wrapped(*a, **kw):
         if g.user is None:
@@ -104,29 +106,72 @@ def sniff_image(head):
     return None
 
 
+MEDIA_RE = re.compile(
+    r"^(posts|avatars|crests|transfers)/[0-9a-f]{32}\.(png|jpg|gif|webp)$"
+)
+
+
 def save_image(file_storage, subdir):
-    """Validate by content (not filename), enforce size, store under a random name. SVG is rejected."""
-    import os
+    from .db import get_db
+
+    if subdir not in ("posts", "avatars", "crests", "transfers"):
+        raise UploadError("Invalid image directory.")
+
     data = file_storage.read(IMAGE_MAX_BYTES + 1)
+
     if not data:
         raise UploadError("The uploaded file is empty.")
+
     if len(data) > IMAGE_MAX_BYTES:
         raise UploadError("Image is too large (max 5 MB).")
+
     ext = sniff_image(data[:16])
+
     if not ext:
         raise UploadError("Only PNG, JPEG, GIF or WebP images are allowed.")
+
     name = f"{secrets.token_hex(16)}.{ext}"
-    folder = os.path.join(current_app.config["UPLOAD_DIR"], subdir)
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, name), "wb") as fh:
-        fh.write(data)
-    return f"{subdir}/{name}"
+    path = f"{subdir}/{name}"
 
+    if current_app.config["DATABASE"].startswith(
+        ("postgresql://", "postgres://")
+    ):
+        db = get_db()
+        db.execute(
+            "INSERT INTO media_files (name, content) VALUES (?, ?)",
+            (path, data)
+        )
+        db.commit()
 
-import re
-MEDIA_RE = re.compile(r"^(posts|avatars|crests|transfers)/[0-9a-f]{32}\.(png|jpg|gif|webp)$")
+    else:
+        folder = os.path.join(
+            current_app.config["UPLOAD_DIR"], subdir
+        )
+        os.makedirs(folder, exist_ok=True)
+
+        with open(os.path.join(folder, name), "wb") as fh:
+            fh.write(data)
+
+    return path
 
 
 def valid_media_path(path):
-    import os
-    return bool(path and MEDIA_RE.match(path) and os.path.exists(os.path.join(current_app.config["UPLOAD_DIR"], path)))
+    from .db import get_db
+
+    if not path or not MEDIA_RE.fullmatch(path):
+        return False
+
+    if current_app.config["DATABASE"].startswith(
+        ("postgresql://", "postgres://")
+    ):
+        row = get_db().execute(
+            "SELECT 1 FROM media_files WHERE name = ?",
+            (path,)
+        ).fetchone()
+
+        if row is not None:
+            return True
+
+    return os.path.exists(
+        os.path.join(current_app.config["UPLOAD_DIR"], path)
+    )
